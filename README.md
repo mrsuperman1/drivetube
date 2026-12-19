@@ -1,5 +1,9 @@
 # DriveTube
 
+> 📥 **Tải APK:** https://github.com/mrsuperman1/drivetube/releases
+>
+> Mở bản mới nhất, vào mục *Assets*, tải file `DriveTube-vX.Y.apk` về điện thoại rồi cài. Xem thêm ở mục [Tải APK](#tải-apk).
+
 App Android nghe nhạc từ YouTube / YouTube Music, làm để dùng khi lái xe:
 
 - Phát nền khi tắt màn hình.
@@ -20,7 +24,7 @@ App chỉ phát **âm thanh**, không phát video. Dữ liệu lấy qua [NewPip
 
 ## Tải APK
 
-Không muốn tự build thì tải APK dựng sẵn ở trang **[Releases](https://github.com/mrsuperman1/drivetube/releases/latest)**: mở mục *Assets*, tải file `DriveTube-vX.Y.apk` về điện thoại và mở để cài. Lần đầu, Android sẽ hỏi cho phép cài app từ nguồn không xác định, chọn cho phép.
+Không muốn tự build thì tải APK dựng sẵn ở trang **Releases**: https://github.com/mrsuperman1/drivetube/releases (bản mới nhất: [releases/latest](https://github.com/mrsuperman1/drivetube/releases/latest)). Mở mục *Assets*, tải file `DriveTube-vX.Y.apk` về điện thoại và mở để cài. Lần đầu, Android sẽ hỏi cho phép cài app từ nguồn không xác định, chọn cho phép.
 
 Mọi bản trên Releases được ký cùng một khóa, nên bản mới cài đè lên bản cũ được mà không mất dữ liệu. Riêng APK bạn tự build ở máy được ký bằng debug key, nên không cài đè được lên bản tải từ Releases (và ngược lại): phải gỡ bản kia trước.
 

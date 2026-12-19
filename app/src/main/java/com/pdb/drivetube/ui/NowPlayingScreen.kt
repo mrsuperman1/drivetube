@@ -2,7 +2,7 @@ package com.pdb.drivetube.ui
 
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.launch
 
 /**
  * Full-screen player: opens by itself for a YouTube link, or from the player bar.
@@ -74,23 +72,32 @@ fun NowPlayingScreen(player: PlayerViewModel, onClose: () -> Unit, onSave: () ->
     else Modifier.background(Brush.radialGradient(0f to Color(0xFF1C1C1C), 0.7f to Lux.Black, radius = 900f))
 
     // Swipe down to shrink back to the mini player: the screen follows the finger, and
-    // past a quarter of its height (or on a quick flick) it slides away and closes.
-    val scope = rememberCoroutineScope()
-    val offsetY = remember { Animatable(0f) }
+    // any real downward swipe (a short pull or a light flick) slides it away and closes.
+    // Only a tiny or upward drag springs back. The offset is plain state updated in step
+    // with the finger, so nothing queued can cancel the closing slide halfway.
+    var offsetY by remember { mutableFloatStateOf(0f) }
     var heightPx by remember { mutableFloatStateOf(0f) }
-    val flingPx = with(LocalDensity.current) { 1200.dp.toPx() }
+    val density = LocalDensity.current
+    val closePx = with(density) { 48.dp.toPx() }
+    val flingPx = with(density) { 250.dp.toPx() }
     val drag = rememberDraggableState { delta ->
-        scope.launch { offsetY.snapTo((offsetY.value + delta).coerceAtLeast(0f)) }
+        offsetY = (offsetY + delta).coerceAtLeast(0f)
     }
     val swipe = Modifier.draggable(
         state = drag,
         orientation = Orientation.Vertical,
         onDragStopped = { velocity ->
-            if (heightPx > 0f && (offsetY.value > heightPx / 4 || velocity > flingPx)) {
-                offsetY.animateTo(heightPx, tween(180))
-                onClose()
+            val close = velocity > flingPx || (offsetY > closePx && velocity >= -flingPx)
+            if (close) {
+                try {
+                    animate(offsetY, heightPx.coerceAtLeast(offsetY), animationSpec = tween(160)) { v, _ ->
+                        offsetY = v
+                    }
+                } finally {
+                    onClose()
+                }
             } else {
-                offsetY.animateTo(0f)
+                animate(offsetY, 0f) { v, _ -> offsetY = v }
             }
         },
     )
@@ -102,7 +109,7 @@ fun NowPlayingScreen(player: PlayerViewModel, onClose: () -> Unit, onSave: () ->
         modifier = Modifier.fillMaxSize()
             .onSizeChanged { heightPx = it.height.toFloat() }
             .then(swipe)
-            .graphicsLayer { translationY = offsetY.value },
+            .graphicsLayer { translationY = offsetY },
     ) { Box(Modifier.fillMaxSize().then(ground)) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()

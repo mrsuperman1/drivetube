@@ -1,9 +1,9 @@
-package com.mrphuc.drivetube.ui
+package com.pdb.drivetube.ui
 
 import android.Manifest
 import android.content.Intent
 import android.os.Build
-import com.mrphuc.drivetube.data.findYouTubeLink
+import com.pdb.drivetube.data.findYouTubeLink
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent

@@ -1,14 +1,14 @@
-package com.mrphuc.drivetube.ui
+package com.pdb.drivetube.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mrphuc.drivetube.data.Library
-import com.mrphuc.drivetube.data.Playlist
-import com.mrphuc.drivetube.data.Song
-import com.mrphuc.drivetube.data.YouTubeRepository
+import com.pdb.drivetube.data.Library
+import com.pdb.drivetube.data.Playlist
+import com.pdb.drivetube.data.Song
+import com.pdb.drivetube.data.YouTubeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 

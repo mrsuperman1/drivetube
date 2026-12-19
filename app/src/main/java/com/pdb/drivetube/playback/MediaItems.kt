@@ -1,10 +1,10 @@
-package com.mrphuc.drivetube.playback
+package com.pdb.drivetube.playback
 
 import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import com.mrphuc.drivetube.data.Song
+import com.pdb.drivetube.data.Song
 
 const val ART_AUTHORITY = "com.pdb.drivetube.art"
 private const val EXTRA_THUMB = "thumb"

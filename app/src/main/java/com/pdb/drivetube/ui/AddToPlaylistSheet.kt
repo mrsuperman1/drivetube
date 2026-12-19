@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube.ui
+package com.pdb.drivetube.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mrphuc.drivetube.data.Song
+import com.pdb.drivetube.data.Song
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube.playback
+package com.pdb.drivetube.playback
 
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.ServiceList
@@ -7,8 +7,8 @@ import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
-import com.mrphuc.drivetube.data.Song
-import com.mrphuc.drivetube.data.YouTubeRepository.toSongs
+import com.pdb.drivetube.data.Song
+import com.pdb.drivetube.data.YouTubeRepository.toSongs
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 

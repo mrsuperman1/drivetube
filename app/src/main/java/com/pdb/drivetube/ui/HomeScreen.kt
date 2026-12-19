@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube.ui
+package com.pdb.drivetube.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -70,9 +70,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.mrphuc.drivetube.data.SearchSource
-import com.mrphuc.drivetube.data.Song
-import com.mrphuc.drivetube.data.isPlaylistLink
+import com.pdb.drivetube.data.SearchSource
+import com.pdb.drivetube.data.Song
+import com.pdb.drivetube.data.isPlaylistLink
 
 @Composable
 fun HomeScreen(

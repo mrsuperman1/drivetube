@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube.ui
+package com.pdb.drivetube.ui
 
 import android.app.Application
 import android.content.ComponentName
@@ -15,11 +15,11 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.mrphuc.drivetube.data.Song
-import com.mrphuc.drivetube.playback.PlaybackService
-import com.mrphuc.drivetube.playback.toMediaItem
-import com.mrphuc.drivetube.playback.toSong
-import com.mrphuc.drivetube.data.YouTubeRepository
+import com.pdb.drivetube.data.Song
+import com.pdb.drivetube.playback.PlaybackService
+import com.pdb.drivetube.playback.toMediaItem
+import com.pdb.drivetube.playback.toSong
+import com.pdb.drivetube.data.YouTubeRepository
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

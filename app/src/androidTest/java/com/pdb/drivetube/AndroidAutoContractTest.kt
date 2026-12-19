@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube
+package com.pdb.drivetube
 
 import android.content.ComponentName
 import android.media.browse.MediaBrowser
@@ -8,11 +8,11 @@ import android.os.Bundle
 import android.support.v4.media.MediaBrowserCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.mrphuc.drivetube.data.Library
-import com.mrphuc.drivetube.data.SearchSource
-import com.mrphuc.drivetube.data.YouTubeRepository
-import com.mrphuc.drivetube.data.isPlaylistLink
-import com.mrphuc.drivetube.playback.PlaybackService
+import com.pdb.drivetube.data.Library
+import com.pdb.drivetube.data.SearchSource
+import com.pdb.drivetube.data.YouTubeRepository
+import com.pdb.drivetube.data.isPlaylistLink
+import com.pdb.drivetube.playback.PlaybackService
 import kotlinx.coroutines.runBlocking
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.search.SearchInfo

@@ -1,6 +1,6 @@
-package com.mrphuc.drivetube.data
+package com.pdb.drivetube.data
 
-import com.mrphuc.drivetube.playback.YouTubeStreamInterceptor
+import com.pdb.drivetube.playback.YouTubeStreamInterceptor
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 

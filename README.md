@@ -18,6 +18,26 @@ App chỉ phát **âm thanh**, không phát video. Dữ liệu lấy qua [NewPip
 
 ---
 
+## Tải APK
+
+Không muốn tự build thì tải APK dựng sẵn ở trang **[Releases](https://github.com/mrsuperman1/drivetube/releases/latest)**: mở mục *Assets*, tải file `DriveTube-vX.Y.apk` về điện thoại và mở để cài. Lần đầu, Android sẽ hỏi cho phép cài app từ nguồn không xác định, chọn cho phép.
+
+Mọi bản trên Releases được ký cùng một khóa, nên bản mới cài đè lên bản cũ được mà không mất dữ liệu. Riêng APK bạn tự build ở máy được ký bằng debug key, nên không cài đè được lên bản tải từ Releases (và ngược lại): phải gỡ bản kia trước.
+
+### Phát hành bản mới (cho người giữ repo)
+
+APK được GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) tự build và đưa lên Releases mỗi khi push một tag bắt đầu bằng `v`:
+
+```bash
+# Tăng versionCode / versionName trong app/build.gradle.kts trước, rồi:
+git tag v0.4
+git push origin v0.4
+```
+
+Workflow cần 4 secret trong *Settings → Secrets and variables → Actions*: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
+
+---
+
 ## 1. Build
 
 ### Cần có

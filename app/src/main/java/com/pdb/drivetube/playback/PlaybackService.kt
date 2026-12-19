@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube.playback
+package com.pdb.drivetube.playback
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -24,12 +24,12 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
-import com.mrphuc.drivetube.data.Http
-import com.mrphuc.drivetube.data.Library
-import com.mrphuc.drivetube.data.SearchSource
-import com.mrphuc.drivetube.data.Song
-import com.mrphuc.drivetube.data.YouTubeRepository
-import com.mrphuc.drivetube.ui.MainActivity
+import com.pdb.drivetube.data.Http
+import com.pdb.drivetube.data.Library
+import com.pdb.drivetube.data.SearchSource
+import com.pdb.drivetube.data.Song
+import com.pdb.drivetube.data.YouTubeRepository
+import com.pdb.drivetube.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

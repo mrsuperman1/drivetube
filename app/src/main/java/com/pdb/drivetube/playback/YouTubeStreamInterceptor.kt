@@ -1,6 +1,6 @@
-package com.mrphuc.drivetube.playback
+package com.pdb.drivetube.playback
 
-import com.mrphuc.drivetube.data.Http
+import com.pdb.drivetube.data.Http
 import okhttp3.Interceptor
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response

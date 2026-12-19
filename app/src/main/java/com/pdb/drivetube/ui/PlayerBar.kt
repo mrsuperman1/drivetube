@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube.ui
+package com.pdb.drivetube.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable

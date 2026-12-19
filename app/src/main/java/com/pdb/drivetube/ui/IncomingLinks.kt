@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube.ui
+package com.pdb.drivetube.ui
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

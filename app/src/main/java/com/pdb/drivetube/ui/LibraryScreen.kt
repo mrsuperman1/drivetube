@@ -1,4 +1,4 @@
-package com.mrphuc.drivetube.ui
+package com.pdb.drivetube.ui
 
 import android.content.ClipboardManager
 import android.content.Context
@@ -45,9 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.mrphuc.drivetube.data.Playlist
-import com.mrphuc.drivetube.data.Song
-import com.mrphuc.drivetube.data.findYouTubeLink
+import com.pdb.drivetube.data.Playlist
+import com.pdb.drivetube.data.Song
+import com.pdb.drivetube.data.findYouTubeLink
 
 @Composable
 fun LibraryScreen(library: LibraryViewModel, player: PlayerViewModel, onLongPress: (Song) -> Unit) {

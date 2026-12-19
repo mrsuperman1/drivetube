@@ -1,11 +1,11 @@
-package com.mrphuc.drivetube.playback
+package com.pdb.drivetube.playback
 
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import com.mrphuc.drivetube.data.Http
+import com.pdb.drivetube.data.Http
 import java.io.File
 import java.io.FileNotFoundException
 import java.security.MessageDigest

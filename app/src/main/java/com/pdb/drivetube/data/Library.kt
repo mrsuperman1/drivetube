@@ -30,10 +30,34 @@ object Library {
     private val _autoplayRelated = MutableStateFlow(true)
     val autoplayRelated: StateFlow<Boolean> = _autoplayRelated.asStateFlow()
 
+    /** Play video + audio instead of audio only (the switch on the player screen). */
+    private val _videoMode = MutableStateFlow(false)
+    val videoMode: StateFlow<Boolean> = _videoMode.asStateFlow()
+
+    /** Pick the best-sounding stream (usually Opus ~160 kbps) instead of AAC 128 kbps. */
+    private val _highQuality = MutableStateFlow(true)
+    val highQuality: StateFlow<Boolean> = _highQuality.asStateFlow()
+
+    private val _eqPreset = MutableStateFlow(EqPreset.OFF)
+    val eqPreset: StateFlow<EqPreset> = _eqPreset.asStateFlow()
+
+    /** Squeeze loud and quiet songs toward the same level. */
+    private val _normalize = MutableStateFlow(false)
+    val normalize: StateFlow<Boolean> = _normalize.asStateFlow()
+
+    private val _skipSilence = MutableStateFlow(false)
+    val skipSilence: StateFlow<Boolean> = _skipSilence.asStateFlow()
+
     fun init(context: Context) {
         prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
         _playlists.value = loadPlaylists()
         _autoplayRelated.value = prefs.getBoolean("autoplay_related", true)
+        _videoMode.value = prefs.getBoolean("video_mode", false)
+        _highQuality.value = prefs.getBoolean("high_quality", true)
+        _eqPreset.value = EqPreset.entries.firstOrNull { it.name == prefs.getString("eq_preset", null) }
+            ?: EqPreset.OFF
+        _normalize.value = prefs.getBoolean("normalize", false)
+        _skipSilence.value = prefs.getBoolean("skip_silence", false)
     }
 
     // ---- Settings ----
@@ -41,6 +65,31 @@ object Library {
     fun setAutoplayRelated(on: Boolean) {
         _autoplayRelated.value = on
         prefs.edit().putBoolean("autoplay_related", on).apply()
+    }
+
+    fun setVideoMode(on: Boolean) {
+        _videoMode.value = on
+        prefs.edit().putBoolean("video_mode", on).apply()
+    }
+
+    fun setHighQuality(on: Boolean) {
+        _highQuality.value = on
+        prefs.edit().putBoolean("high_quality", on).apply()
+    }
+
+    fun setEqPreset(preset: EqPreset) {
+        _eqPreset.value = preset
+        prefs.edit().putString("eq_preset", preset.name).apply()
+    }
+
+    fun setNormalize(on: Boolean) {
+        _normalize.value = on
+        prefs.edit().putBoolean("normalize", on).apply()
+    }
+
+    fun setSkipSilence(on: Boolean) {
+        _skipSilence.value = on
+        prefs.edit().putBoolean("skip_silence", on).apply()
     }
 
     // ---- Recent searches ----
@@ -57,6 +106,12 @@ object Library {
         if (q.isEmpty()) return
         val list = (listOf(q) + recentQueries().filterNot { it.equals(q, ignoreCase = true) })
             .take(MAX_QUERIES)
+        prefs.edit().putString("recent", JSONArray(list).toString()).apply()
+    }
+
+    @Synchronized
+    fun removeQuery(query: String) {
+        val list = recentQueries().filterNot { it.equals(query, ignoreCase = true) }
         prefs.edit().putString("recent", JSONArray(list).toString()).apply()
     }
 
@@ -144,5 +199,25 @@ object Library {
             uploaded = null,
             thumbnail = o.optString("thumb").ifEmpty { null },
         )
+    }
+}
+
+/**
+ * Equalizer presets. [gainDb] gives the boost (dB) at a frequency; the device's bands
+ * (usually 5: 60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz) each take the value at their centre.
+ */
+enum class EqPreset(val label: String, val note: String) {
+    OFF("Mặc định", "Nguyên bản"),
+    BASS("Tăng bass", "Trống, bass dày hơn"),
+    VOCAL("Giọng hát", "Lời rõ, giọng nổi"),
+    CAR("Trên xe", "Bù tiếng ồn đường"),
+    BRIGHT("Trong trẻo", "Sáng, chi tiết");
+
+    fun gainDb(hz: Int): Float = when (this) {
+        OFF -> 0f
+        BASS -> when { hz < 120 -> 6f; hz < 400 -> 3.5f; hz < 2000 -> 0f; else -> 0.5f }
+        VOCAL -> when { hz < 120 -> -2f; hz < 400 -> -0.5f; hz < 2000 -> 2.5f; hz < 6000 -> 3.5f; else -> 1f }
+        CAR -> when { hz < 120 -> 4f; hz < 400 -> 1.5f; hz < 2000 -> 0f; hz < 6000 -> 2.5f; else -> 3f }
+        BRIGHT -> when { hz < 120 -> 0f; hz < 400 -> -1f; hz < 2000 -> 0f; hz < 6000 -> 2.5f; else -> 4.5f }
     }
 }

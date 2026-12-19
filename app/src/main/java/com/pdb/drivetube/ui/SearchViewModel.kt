@@ -22,6 +22,9 @@ class SearchViewModel : ViewModel() {
         private set
     var suggestions by mutableStateOf<List<String>>(emptyList())
         private set
+    /** Past searches, newest first (kept on the device by [Library]). */
+    var recent by mutableStateOf(Library.recentQueries())
+        private set
     /** True while the user is typing: the suggestion list replaces the results. */
     var showSuggestions by mutableStateOf(false)
         private set
@@ -66,6 +69,22 @@ class SearchViewModel : ViewModel() {
         }
     }
 
+    /** What the list under the box shows: matching past searches first, then YouTube's. */
+    val suggestionItems: List<Suggestion>
+        get() {
+            val q = query.trim()
+            val past = if (q.isEmpty()) recent
+            else recent.filter { it.contains(q, ignoreCase = true) && !it.equals(q, ignoreCase = true) }.take(4)
+            val seen = past.mapTo(HashSet()) { it.lowercase() }
+            val live = if (q.isEmpty()) emptyList() else suggestions.filter { it.lowercase() !in seen }
+            return past.map { Suggestion(it, recent = true) } + live.map { Suggestion(it, recent = false) }
+        }
+
+    fun removeRecent(text: String) {
+        Library.removeQuery(text)
+        recent = Library.recentQueries()
+    }
+
     fun onFocusSearch() {
         if (query.isNotEmpty()) onQueryChange(query) else showSuggestions = true
     }
@@ -86,6 +105,7 @@ class SearchViewModel : ViewModel() {
         query = q
         submittedQuery = q
         Library.addQuery(q)
+        recent = Library.recentQueries()
         showSuggestions = false
         suggestJob?.cancel()
         searchJob?.cancel()
@@ -131,3 +151,5 @@ class SearchViewModel : ViewModel() {
         }
     }
 }
+
+data class Suggestion(val text: String, val recent: Boolean)

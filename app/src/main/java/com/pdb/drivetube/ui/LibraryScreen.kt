@@ -4,30 +4,32 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,12 +41,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.pdb.drivetube.data.Playlist
 import com.pdb.drivetube.data.Song
 import com.pdb.drivetube.data.findYouTubeLink
@@ -54,8 +58,13 @@ fun LibraryScreen(library: LibraryViewModel, player: PlayerViewModel, onLongPres
     val playlists by library.playlists.collectAsState()
     val open = playlists.firstOrNull { it.id == library.openPlaylistId }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        if (library.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    Column(Modifier.fillMaxSize().background(Lux.Black).statusBarsPadding()) {
+        if (library.busy) {
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth(),
+                color = Lux.Gold, trackColor = Lux.Line,
+            )
+        }
         if (open != null) {
             BackHandler { library.openPlaylistId = null }
             PlaylistDetail(open, library, player)
@@ -67,24 +76,23 @@ fun LibraryScreen(library: LibraryViewModel, player: PlayerViewModel, onLongPres
 
 @Composable
 private fun PlaylistList(playlists: List<Playlist>, library: LibraryViewModel) {
-    val autoplay by library.autoplayRelated.collectAsState()
     var showCreate by remember { mutableStateOf(false) }
     var showImport by remember { mutableStateOf(false) }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            Text(
-                "Playlist",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(16.dp),
-            )
-            Row(
-                Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                Button(onClick = { showCreate = true }) { Text("+ Tạo playlist") }
-                OutlinedButton(onClick = { showImport = true }) { Text("Nhập từ YouTube") }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Eyebrow("Thư viện", color = Lux.Gold)
+                    Text("Playlist", style = MaterialTheme.typography.headlineLarge)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GoldButton("Tạo playlist", Modifier.weight(1f), icon = Ic.Plus) { showCreate = true }
+                    GoldOutlineButton("Nhập từ YouTube", Modifier.weight(1f), icon = Ic.Import) { showImport = true }
+                }
             }
         }
         if (playlists.isEmpty()) {
@@ -92,43 +100,29 @@ private fun PlaylistList(playlists: List<Playlist>, library: LibraryViewModel) {
                 Text(
                     "Chưa có playlist. Bấm giữ một bài trong kết quả tìm để thêm, " +
                         "hoặc trong app YouTube bấm Chia sẻ → DriveTube để nhập cả playlist.",
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Lux.Muted,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                 )
             }
         }
         items(playlists, key = { it.id }) { p ->
             Row(
                 Modifier.fillMaxWidth().clickable { library.openPlaylistId = p.id }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Cover(p.songs.firstOrNull()?.thumbnail)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Artwork(p.songs.firstOrNull()?.thumbnail, 64.dp, 12.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "${p.songs.size} bài" + if (p.sourceUrl != null) " · từ YouTube" else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
+                        p.name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                    PlaylistMeta(p)
                 }
-            }
-        }
-        item {
-            Row(
-                Modifier.fillMaxWidth().clickable { library.setAutoplay(!autoplay) }
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Tự phát bài liên quan", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Hết hàng chờ thì tự thêm bài YouTube gợi ý, nhạc không bị ngắt khi lái",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                }
-                Switch(checked = autoplay, onCheckedChange = library::setAutoplay)
+                Glyph(Ic.ChevronRight, 18.dp, Lux.Faint)
             }
         }
     }
@@ -146,6 +140,21 @@ private fun PlaylistList(playlists: List<Playlist>, library: LibraryViewModel) {
 }
 
 @Composable
+private fun PlaylistMeta(p: Playlist) {
+    Text(
+        buildAnnotatedString {
+            append("${p.songs.size} bài")
+            if (p.sourceUrl != null) {
+                append(" · ")
+                withStyle(SpanStyle(color = Lux.Gold)) { append("từ YouTube") }
+            }
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = Lux.Muted,
+    )
+}
+
+@Composable
 private fun PlaylistDetail(p: Playlist, library: LibraryViewModel, player: PlayerViewModel) {
     var menuSong by remember { mutableStateOf<Song?>(null) }
     var showRename by remember { mutableStateOf(false) }
@@ -153,48 +162,49 @@ private fun PlaylistDetail(p: Playlist, library: LibraryViewModel, player: Playe
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 Box(
-                    Modifier.size(48.dp).clickable { library.openPlaylistId = null },
+                    Modifier.size(44.dp).clip(CircleShape).border(1.dp, Lux.LineStrong, CircleShape)
+                        .clickable { library.openPlaylistId = null },
                     contentAlignment = Alignment.Center,
-                ) { Glyph("←", 22) }
-                Text(
-                    p.name,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).clickable { showRename = true },
-                )
-            }
-            Text(
-                "${p.songs.size} bài",
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            Row(
-                Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(onClick = { player.play(p.songs, 0) }, enabled = p.songs.isNotEmpty()) {
-                    Text("▶\uFE0E Phát tất cả")
+                ) { Glyph(Ic.Back, 20.dp, Lux.Ivory, "Quay lại") }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Artwork(p.songs.firstOrNull()?.thumbnail, 104.dp, 16.dp, highlighted = true)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Tap the name to rename.
+                        Text(
+                            p.name,
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable { showRename = true },
+                        )
+                        PlaylistMeta(p)
+                    }
                 }
-                OutlinedButton(
-                    onClick = { player.play(p.songs.shuffled(), 0) },
-                    enabled = p.songs.isNotEmpty(),
-                ) { Text("Trộn bài") }
-            }
-            Row(
-                Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (p.sourceUrl != null) {
-                    TextButton(onClick = { library.refresh(p) }) { Text("Cập nhật từ YouTube") }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GoldButton("Phát tất cả", Modifier.weight(1f), icon = Ic.Play, enabled = p.songs.isNotEmpty()) {
+                        player.play(p.songs, 0)
+                    }
+                    GoldOutlineButton("Trộn bài", Modifier.weight(1f), icon = Ic.Shuffle, enabled = p.songs.isNotEmpty()) {
+                        player.play(p.songs.shuffled(), 0)
+                    }
                 }
-                TextButton(onClick = { confirmDelete = true }) {
-                    Text("Xoá playlist", color = MaterialTheme.colorScheme.primary)
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    if (p.sourceUrl != null) {
+                        TextAction(Ic.Refresh, "Cập nhật từ YouTube", Lux.Soft) { library.refresh(p) }
+                    }
+                    TextAction(Ic.Trash, "Xoá playlist", Lux.Danger) { confirmDelete = true }
                 }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Lux.Line))
         }
         itemsIndexed(p.songs, key = { _, s -> s.url }) { i, song ->
             Box {
@@ -203,10 +213,16 @@ private fun PlaylistDetail(p: Playlist, library: LibraryViewModel, player: Playe
                     playing = song.url == player.currentId,
                     onClick = { player.play(p.songs, i) },
                     onLongClick = { menuSong = song },
+                    index = i + 1,
                 )
-                DropdownMenu(expanded = menuSong == song, onDismissRequest = { menuSong = null }) {
+                DropdownMenu(
+                    expanded = menuSong == song,
+                    onDismissRequest = { menuSong = null },
+                    containerColor = Lux.Raised,
+                ) {
                     DropdownMenuItem(
                         text = { Text("Xoá khỏi playlist") },
+                        leadingIcon = { Glyph(Ic.Trash, 18.dp, Lux.Danger) },
                         onClick = { library.remove(p, song); menuSong = null },
                     )
                 }
@@ -221,33 +237,102 @@ private fun PlaylistDetail(p: Playlist, library: LibraryViewModel, player: Playe
         }
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Xoá \"${p.name}\"?") },
-            text = { Text("Chỉ xoá playlist trong DriveTube, không ảnh hưởng YouTube.") },
-            confirmButton = {
-                TextButton(onClick = { library.delete(p); confirmDelete = false }) { Text("Xoá") }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Huỷ") } },
-        )
+        LuxDialog(
+            title = "Xoá \"${p.name}\"?",
+            onDismiss = { confirmDelete = false },
+            confirmText = "Xoá",
+            confirmColor = Lux.Danger,
+            onConfirm = { library.delete(p); confirmDelete = false },
+        ) {
+            Text("Chỉ xoá playlist trong DriveTube, không ảnh hưởng YouTube.", color = Lux.Muted)
+        }
     }
 }
 
 @Composable
-fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var name by remember { mutableStateOf(initial) }
+private fun TextAction(icon: ImageVector, label: String, color: Color, onClick: () -> Unit) {
+    Row(
+        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Glyph(icon, 16.dp, color)
+        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = color)
+    }
+}
+
+@Composable
+fun luxSwitch() = SwitchDefaults.colors(
+    checkedThumbColor = Lux.Black,
+    checkedTrackColor = Lux.Gold,
+    checkedBorderColor = Lux.Gold,
+    uncheckedThumbColor = Lux.Muted,
+    uncheckedTrackColor = Lux.Field,
+    uncheckedBorderColor = Lux.LineStrong,
+)
+
+/** Dark dialog with a serif title and gold actions. */
+@Composable
+fun LuxDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    confirmEnabled: Boolean = true,
+    confirmColor: Color = Lux.Gold,
+    content: @Composable () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true,
-                placeholder = { Text("Tên playlist") })
-        },
+        containerColor = Lux.Raised,
+        titleContentColor = Lux.Ivory,
+        textContentColor = Lux.Ivory,
+        shape = RoundedCornerShape(24.dp),
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        text = content,
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text("OK") }
+            TextButton(onClick = onConfirm, enabled = confirmEnabled) {
+                Text(confirmText, style = MaterialTheme.typography.labelLarge, color = if (confirmEnabled) confirmColor else Lux.Faint)
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Huỷ") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Huỷ", style = MaterialTheme.typography.labelLarge, color = Lux.Muted)
+            }
+        },
     )
+}
+
+@Composable
+fun luxFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = Lux.Gold,
+    unfocusedBorderColor = Lux.LineStrong,
+    cursorColor = Lux.Gold,
+    focusedTextColor = Lux.Ivory,
+    unfocusedTextColor = Lux.Ivory,
+    focusedPlaceholderColor = Lux.Faint,
+    unfocusedPlaceholderColor = Lux.Faint,
+    focusedContainerColor = Lux.Field,
+    unfocusedContainerColor = Lux.Field,
+)
+
+@Composable
+fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    LuxDialog(
+        title = title,
+        onDismiss = onDismiss,
+        confirmText = "OK",
+        confirmEnabled = name.isNotBlank(),
+        onConfirm = { onConfirm(name) },
+    ) {
+        OutlinedTextField(
+            value = name, onValueChange = { name = it }, singleLine = true,
+            placeholder = { Text("Tên playlist") },
+            shape = RoundedCornerShape(14.dp),
+            colors = luxFieldColors(),
+        )
+    }
 }
 
 @Composable
@@ -255,51 +340,32 @@ private fun ImportDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
     val context = LocalContext.current
     // Pre-fill with a YouTube link from the clipboard, if any.
     var url by remember { mutableStateOf(clipboardYouTubeLink(context).orEmpty()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Nhập playlist YouTube") },
-        text = {
-            Column {
-                Text(
-                    "Dán link playlist (youtube.com/playlist?list=…). " +
-                        "Mẹo: trong app YouTube bấm Chia sẻ → DriveTube là nhập luôn.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                OutlinedTextField(
-                    value = url, onValueChange = { url = it }, singleLine = true,
-                    placeholder = { Text("https://youtube.com/playlist?list=…") },
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { findYouTubeLink(url)?.let(onImport) },
-                enabled = findYouTubeLink(url) != null,
-            ) { Text("Nhập") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Huỷ") } },
-    )
+    LuxDialog(
+        title = "Nhập playlist YouTube",
+        onDismiss = onDismiss,
+        confirmText = "Nhập",
+        confirmEnabled = findYouTubeLink(url) != null,
+        onConfirm = { findYouTubeLink(url)?.let(onImport) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "Dán link playlist (youtube.com/playlist?list=…). " +
+                    "Mẹo: trong app YouTube bấm Chia sẻ → DriveTube là nhập luôn.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Lux.Muted,
+            )
+            OutlinedTextField(
+                value = url, onValueChange = { url = it }, singleLine = true,
+                placeholder = { Text("https://youtube.com/playlist?list=…") },
+                shape = RoundedCornerShape(14.dp),
+                colors = luxFieldColors(),
+            )
+        }
+    }
 }
 
 private fun clipboardYouTubeLink(context: Context): String? {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val text = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)
     return text?.toString()?.let(::findYouTubeLink)
-}
-
-@Composable
-private fun Cover(url: String?) {
-    Box(
-        Modifier.size(56.dp).clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize())
-        } else {
-            Glyph("♪", 24)
-        }
-    }
 }

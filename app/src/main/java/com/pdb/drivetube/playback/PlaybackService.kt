@@ -16,6 +16,8 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
@@ -35,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
@@ -53,6 +56,7 @@ class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private var retriedMediaId: String? = null
     private var retryCount = 0
+    private var audioFx: AudioFx? = null
 
     /** Recent search results, so browse taps and paging don't hit YouTube again. */
     private val searchCache = object : LinkedHashMap<String, List<Song>>(16, 0.75f, true) {
@@ -75,13 +79,15 @@ class PlaybackService : MediaLibraryService() {
         }
 
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(resolving))
+            .setMediaSourceFactory(VideoModeSourceFactory(DefaultMediaSourceFactory(resolving)))
             // Buffer up to 10 min ahead (a whole song, ~5-10 MB of audio) in one burst, then
             // let the radio idle until less than 5 min is left: far fewer modem wake-ups.
+            // The byte cap only bites in video mode (10 min of 720p would be ~150 MB of RAM).
             .setLoadControl(
                 DefaultLoadControl.Builder()
                     .setBufferDurationsMs(5 * 60_000, 10 * 60_000, 2_500, 5_000)
-                    .setPrioritizeTimeOverSizeThresholds(true)
+                    .setTargetBufferBytes(32 * 1024 * 1024)
+                    .setPrioritizeTimeOverSizeThresholds(false)
                     .build()
             )
             .setAudioAttributes(
@@ -95,7 +101,30 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)  // keep CPU + Wi-Fi awake with screen off
             .build()
 
+        // Video frames are only decoded while the player screen shows them (it turns the
+        // video track on): with the screen off or the app in the back, it stays audio only.
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+            .build()
+
+        // Video / audio switch: rebuild the queue's sources and carry on from the same spot.
+        scope.launch {
+            Library.videoMode.drop(1).collect { reloadQueue(player) }
+        }
+        // Audio quality: forget the resolved URLs so the next song (or a re-resolve) uses it.
+        scope.launch {
+            Library.highQuality.drop(1).collect { StreamResolver.clear() }
+        }
+        scope.launch {
+            Library.skipSilence.collect { player.skipSilenceEnabled = it }
+        }
+        audioFx = AudioFx(this, scope).also { it.attach(player.audioSessionId) }
+
         player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                audioFx?.attach(audioSessionId)
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 val id = player.currentMediaItem?.mediaId ?: return
                 StreamResolver.invalidate(id)
@@ -134,6 +163,38 @@ class PlaybackService : MediaLibraryService() {
         session = MediaLibrarySession.Builder(this, player, LibraryCallback())
             .setSessionActivity(openApp)
             .build()
+    }
+
+    private fun reloadQueue(player: Player) {
+        val count = player.mediaItemCount
+        if (count == 0) return
+        val items = List(count) { player.getMediaItemAt(it) }
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        val playWhenReady = player.playWhenReady
+        player.setMediaItems(items, index, position)
+        player.prepare()
+        player.playWhenReady = playWhenReady
+    }
+
+    /**
+     * In video mode a YouTube item plays from two streams, merged: the audio stream (same
+     * as audio mode) and the video stream (its URI ends in [StreamResolver.VIDEO_MARK]).
+     * Both URLs are resolved lazily on the loader thread, like in audio mode.
+     */
+    private inner class VideoModeSourceFactory(
+        private val base: MediaSource.Factory,
+    ) : MediaSource.Factory by base {
+        override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+            val uri = mediaItem.localConfiguration?.uri
+            if (!Library.videoMode.value || uri == null || !isYouTubePage(uri)) {
+                return base.createMediaSource(mediaItem)
+            }
+            val video = mediaItem.buildUpon()
+                .setUri(uri.toString() + StreamResolver.VIDEO_MARK)
+                .build()
+            return MergingMediaSource(base.createMediaSource(mediaItem), base.createMediaSource(video))
+        }
     }
 
     // ---- Autoplay related songs ---------------------------------------------------------
@@ -179,6 +240,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         scope.cancel()
+        audioFx?.release()
+        audioFx = null
         session?.run {
             player.release()
             release()

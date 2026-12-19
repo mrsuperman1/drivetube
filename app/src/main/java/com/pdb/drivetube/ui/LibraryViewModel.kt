@@ -14,7 +14,6 @@ import kotlinx.coroutines.launch
 
 class LibraryViewModel : ViewModel() {
     val playlists = Library.playlists
-    val autoplayRelated = Library.autoplayRelated
 
     var openPlaylistId by mutableStateOf<String?>(null)
     var busy by mutableStateOf(false)
@@ -37,8 +36,6 @@ class LibraryViewModel : ViewModel() {
         Library.deletePlaylist(playlist.id)
         if (openPlaylistId == playlist.id) openPlaylistId = null
     }
-
-    fun setAutoplay(on: Boolean) = Library.setAutoplayRelated(on)
 
     fun import(url: String) = runBusy {
         val (name, songs) = YouTubeRepository.playlist(url)

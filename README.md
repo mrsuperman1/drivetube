@@ -10,8 +10,7 @@ App chỉ phát **âm thanh**, không phát video. Dữ liệu lấy qua [NewPip
 
 | Thông tin | Giá trị |
 |---|---|
-| Application ID | `com.pdb.drivetube` |
-| Package code (namespace) | `com.mrphuc.drivetube` |
+| Application ID / namespace | `com.pdb.drivetube` |
 | Android tối thiểu | 8.0 (API 26) |
 | Target / compile SDK | 36 / 37 |
 | Ngôn ngữ / UI | Kotlin, Jetpack Compose |
@@ -199,7 +198,7 @@ adb -s <serial> shell "netstat -ltn | grep 5277"
 ## 5. Cấu trúc code
 
 ```
-app/src/main/java/com/mrphuc/drivetube/
+app/src/main/java/com/pdb/drivetube/
 ├── App.kt                       # Khởi tạo Library và NewPipe (kết quả tiếng Việt, khu vực VN)
 ├── data/
 │   ├── YouTubeRepository.kt     # Tìm kiếm, gợi ý, playlist (NewPipeExtractor)
@@ -222,3 +221,11 @@ Phần khai báo Android Auto nằm ở:
 - `res/xml/automotive_app_desc.xml`: khai báo `<uses name="media" />`.
 
 Dữ liệu (playlist, lịch sử) chỉ lưu trên máy. Gỡ app là mất hết.
+
+## License
+
+Copyright (C) 2026 mrsuperman1
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE) for the full text.
+
+DriveTube uses [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), which is licensed under GPL-3.0.

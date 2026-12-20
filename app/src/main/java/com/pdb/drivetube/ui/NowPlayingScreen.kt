@@ -1,5 +1,7 @@
 package com.pdb.drivetube.ui
 
+import android.graphics.SurfaceTexture
+import android.view.Surface as VideoSurface
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animate
@@ -266,10 +268,22 @@ private fun VideoView(player: PlayerViewModel) {
         factory = { ctx ->
             TextureView(ctx).apply {
                 keepScreenOn = true
-                player.attachSurface(this)
+                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                    private var surface: VideoSurface? = null
+                    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                        surface = VideoSurface(st).also(player::setSurface)
+                    }
+                    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                        player.setSurface(null) // returns once the player has let go of it
+                        surface?.release()
+                        surface = null
+                        return true
+                    }
+                    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
+                    override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+                }
             }
         },
-        onRelease = { player.detachSurface(it) },
         modifier = Modifier.fillMaxWidth().aspectRatio(aspect).background(Color.Black),
     )
 }

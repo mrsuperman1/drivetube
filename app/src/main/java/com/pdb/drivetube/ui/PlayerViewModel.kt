@@ -3,9 +3,8 @@ package com.pdb.drivetube.ui
 import android.app.Application
 import android.content.ComponentName
 import android.net.Uri
-import android.view.TextureView
+import android.view.Surface
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.media3.common.C
 import com.pdb.drivetube.data.Library
 import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.runtime.getValue
@@ -22,6 +21,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.pdb.drivetube.data.Song
 import com.pdb.drivetube.playback.PlaybackService
+import com.pdb.drivetube.playback.VideoOutputs
 import com.pdb.drivetube.playback.toMediaItem
 import com.pdb.drivetube.playback.toSong
 import com.pdb.drivetube.data.YouTubeRepository
@@ -72,8 +72,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val c = controllerFuture.get()
             controller = c
             c.addListener(listener)
-            videoView?.let(c::setVideoTextureView)
-            applyVideoTrack(c)
             sync(c)
         }, ContextCompat.getMainExecutor(app))
     }
@@ -125,29 +123,24 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Video output (player screen) ----
 
-    private var videoView: TextureView? = null
+    private var videoSurface: Surface? = null
     private var videoWanted = false
 
-    fun attachSurface(view: TextureView) {
-        videoView = view
-        controller?.setVideoTextureView(view)
-    }
-
-    fun detachSurface(view: TextureView) {
-        if (videoView === view) videoView = null
-        controller?.clearVideoTextureView(view)
+    /** The player screen's video view has a surface to draw on (null: it went away). */
+    fun setSurface(surface: Surface?) {
+        videoSurface = surface
+        updateVideoOutput()
     }
 
     /** Video is only downloaded and decoded while it is on screen. */
     fun setVideoTrackEnabled(on: Boolean) {
         videoWanted = on
-        controller?.let(::applyVideoTrack)
+        updateVideoOutput()
     }
 
-    private fun applyVideoTrack(c: MediaController) {
-        c.trackSelectionParameters = c.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoWanted)
-            .build()
+    private fun updateVideoOutput() {
+        val s = videoSurface
+        if (videoWanted && s != null) VideoOutputs.show(this, s) else VideoOutputs.hide(this)
     }
 
     fun togglePlay() {
@@ -167,7 +160,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         controller?.removeListener(listener)
-        setVideoTrackEnabled(false)
+        videoWanted = false
+        updateVideoOutput()
         MediaController.releaseFuture(controllerFuture)
     }
 }

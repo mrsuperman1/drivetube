@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -18,10 +19,14 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
+import com.pdb.drivetube.R
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -37,6 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -101,11 +107,14 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)  // keep CPU + Wi-Fi awake with screen off
             .build()
 
-        // Video frames are only decoded while the player screen shows them (it turns the
-        // video track on): with the screen off or the app in the back, it stays audio only.
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-            .build()
+        // Video frames are only decoded while a screen shows them (the phone's player screen
+        // or the Android Auto video screen): otherwise the video track is off, audio only.
+        VideoOutputs.sink = { surface ->
+            if (surface != null) player.setVideoSurface(surface) else player.clearVideoSurface()
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, surface == null)
+                .build()
+        }
 
         // Video / audio switch: rebuild the queue's sources and carry on from the same spot.
         scope.launch {
@@ -163,7 +172,30 @@ class PlaybackService : MediaLibraryService() {
         session = MediaLibrarySession.Builder(this, player, LibraryCallback())
             .setSessionActivity(openApp)
             .build()
+
+        // Audio / video switch button on the Android Auto player (and the notification);
+        // the mode also goes out in the session extras, for the DriveTube Video car app.
+        scope.launch {
+            Library.videoMode.collect { session?.setMediaButtonPreferences(listOf(videoModeButton(it))) }
+        }
+        scope.launch {
+            combine(Library.videoMode, Library.carVideoUnlocked, ::Pair).collect { (video, unlocked) ->
+                if (!unlocked) setCarSurface(Bundle.EMPTY) // locked again: off the car screen
+                session?.setSessionExtras(Bundle().apply {
+                    putBoolean(EXTRA_VIDEO_MODE, video)
+                    putBoolean(EXTRA_CAR_VIDEO, unlocked)
+                })
+            }
+        }
     }
+
+    private fun videoModeButton(videoOn: Boolean): CommandButton =
+        CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            .setSessionCommand(TOGGLE_VIDEO)
+            .setCustomIconResId(if (videoOn) R.drawable.ic_mode_video else R.drawable.ic_mode_audio)
+            .setDisplayName(if (videoOn) "Video (chạm để chỉ nghe)" else "Chỉ nghe (chạm để xem video)")
+            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .build()
 
     private fun reloadQueue(player: Player) {
         val count = player.mediaItemCount
@@ -239,6 +271,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        VideoOutputs.sink = null
+        carSurface?.release()
+        carSurface = null
         scope.cancel()
         audioFx?.release()
         audioFx = null
@@ -253,6 +288,42 @@ class PlaybackService : MediaLibraryService() {
     // ---- Browse tree for Android Auto -------------------------------------------------
 
     private inner class LibraryCallback : MediaLibrarySession.Callback {
+
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult =
+            MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                        .buildUpon()
+                        .add(TOGGLE_VIDEO)
+                        .apply { if (controller.packageName == CAR_VIDEO_APP) add(CAR_SURFACE) }
+                        .build()
+                )
+                .build()
+
+        override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            // The car app went away without saying so: its surface is gone with it.
+            if (controller.packageName == CAR_VIDEO_APP) setCarSurface(Bundle.EMPTY)
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            when (customCommand.customAction) {
+                TOGGLE_VIDEO.customAction -> Library.setVideoMode(!Library.videoMode.value)
+                CAR_SURFACE.customAction ->
+                    // Hidden feature: only once unlocked in Settings (see Library.carVideoUnlocked).
+                    if (Library.carVideoUnlocked.value || args.isEmpty) setCarSurface(args)
+                    else return Futures.immediateFuture(SessionResult(SessionError.ERROR_PERMISSION_DENIED))
+                else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
 
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
@@ -395,6 +466,23 @@ class PlaybackService : MediaLibraryService() {
             Futures.immediateFuture(resolveItems(mediaItems).toMutableList())
     }
 
+    /** The car's video surface, sent over from the DriveTube Video app. */
+    private var carSurface: Surface? = null
+
+    /**
+     * Shows the video on the car screen ([args] holds its surface) or stops (no surface).
+     * The result goes back only once the player has let go of the old surface, so the car
+     * app may release it then.
+     */
+    private fun setCarSurface(args: Bundle) {
+        @Suppress("DEPRECATION")
+        val surface = args.getParcelable<Surface>(EXTRA_SURFACE)
+        val old = carSurface
+        carSurface = surface
+        if (surface != null) VideoOutputs.show(CAR_VIDEO_APP, surface) else VideoOutputs.hide(CAR_VIDEO_APP)
+        if (old != null && old !== surface) old.release()
+    }
+
     /** Items from controllers lose their URI (and from Auto, their metadata): restore them. */
     private fun resolveItems(items: List<MediaItem>): List<MediaItem> = items.map { item ->
         findSong(item.mediaId)?.takeIf { item.mediaMetadata.title == null }?.toMediaItem()
@@ -441,6 +529,14 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private companion object {
+        val TOGGLE_VIDEO = SessionCommand("com.pdb.drivetube.TOGGLE_VIDEO", Bundle.EMPTY)
+        /** From the DriveTube Video car app: args hold its surface, or nothing to stop. */
+        val CAR_SURFACE = SessionCommand("com.pdb.drivetube.CAR_SURFACE", Bundle.EMPTY)
+        const val EXTRA_SURFACE = "surface"
+        const val EXTRA_VIDEO_MODE = "video_mode"
+        /** Session extra: video on the car screen is unlocked. */
+        const val EXTRA_CAR_VIDEO = "car_video"
+        const val CAR_VIDEO_APP = "com.pdb.drivetube.video"
         const val ROOT = "root"
         const val HISTORY = "history"
         const val RECENT = "recent"

@@ -34,6 +34,13 @@ object Library {
     private val _videoMode = MutableStateFlow(false)
     val videoMode: StateFlow<Boolean> = _videoMode.asStateFlow()
 
+    /**
+     * The DriveTube Video car app may show video on the Android Auto screen. Hidden: turned
+     * on / off by tapping "DriveTube" at the top of Settings 10 times.
+     */
+    private val _carVideoUnlocked = MutableStateFlow(false)
+    val carVideoUnlocked: StateFlow<Boolean> = _carVideoUnlocked.asStateFlow()
+
     /** Pick the best-sounding stream (usually Opus ~160 kbps) instead of AAC 128 kbps. */
     private val _highQuality = MutableStateFlow(true)
     val highQuality: StateFlow<Boolean> = _highQuality.asStateFlow()
@@ -53,6 +60,7 @@ object Library {
         _playlists.value = loadPlaylists()
         _autoplayRelated.value = prefs.getBoolean("autoplay_related", true)
         _videoMode.value = prefs.getBoolean("video_mode", false)
+        _carVideoUnlocked.value = prefs.getBoolean("car_video_unlocked", false)
         _highQuality.value = prefs.getBoolean("high_quality", true)
         _eqPreset.value = EqPreset.entries.firstOrNull { it.name == prefs.getString("eq_preset", null) }
             ?: EqPreset.OFF
@@ -70,6 +78,11 @@ object Library {
     fun setVideoMode(on: Boolean) {
         _videoMode.value = on
         prefs.edit().putBoolean("video_mode", on).apply()
+    }
+
+    fun setCarVideoUnlocked(on: Boolean) {
+        _carVideoUnlocked.value = on
+        prefs.edit().putBoolean("car_video_unlocked", on).apply()
     }
 
     fun setHighQuality(on: Boolean) {

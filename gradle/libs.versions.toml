@@ -9,6 +9,7 @@ media3 = "1.11.1"
 newpipeExtractor = "v0.27.1"
 okhttp = "4.12.0"
 coil = "3.6.3"
+carApp = "1.8.0"
 desugar = "2.1.4"
 junit = "4.13.2"
 androidxJunit = "1.1.5"
@@ -28,6 +29,8 @@ newpipe-extractor = { group = "com.github.TeamNewPipe", name = "NewPipeExtractor
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
+car-app = { group = "androidx.car.app", name = "app", version.ref = "carApp" }
+car-app-projected = { group = "androidx.car.app", name = "app-projected", version.ref = "carApp" }
 desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs_nio", version.ref = "desugar" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }

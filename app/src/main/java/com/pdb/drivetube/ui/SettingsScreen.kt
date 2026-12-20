@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.media.audiofx.AudioEffect
 import android.os.Build
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,6 +37,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,7 +99,15 @@ fun SettingsScreen(onClose: () -> Unit) {
                 Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Eyebrow("DriveTube", color = Lux.Gold)
+                Eyebrow("DriveTube", color = Lux.Gold, modifier = Modifier.secretTaps(10) {
+                    val on = !Library.carVideoUnlocked.value
+                    Library.setCarVideoUnlocked(on)
+                    Toast.makeText(
+                        context,
+                        if (on) "Đã bật video trên Android Auto" else "Đã tắt video trên Android Auto",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                })
                 Text("Cài đặt", style = MaterialTheme.typography.headlineLarge)
             }
 
@@ -223,5 +237,23 @@ private fun LinkRow(title: String, note: String, onClick: () -> Unit) {
         }
         Spacer(Modifier.size(4.dp))
         Glyph(Ic.ChevronRight, 18.dp, Lux.Faint)
+    }
+}
+
+/**
+ * Runs [action] after [count] quick taps in a row (no ripple, nothing on screen: a hidden
+ * switch). A pause of more than 1.5 s between taps starts the count over.
+ */
+private fun Modifier.secretTaps(count: Int, action: () -> Unit): Modifier = composed {
+    var taps by remember { mutableIntStateOf(0) }
+    var lastTap by remember { mutableLongStateOf(0L) }
+    clickable(interactionSource = null, indication = null) {
+        val now = SystemClock.uptimeMillis()
+        taps = if (now - lastTap > 1_500) 1 else taps + 1
+        lastTap = now
+        if (taps >= count) {
+            taps = 0
+            action()
+        }
     }
 }

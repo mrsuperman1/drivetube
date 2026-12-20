@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "DriveTube"
 include(":app")
+// Local-only module (not in the repo): built only where its folder exists.
+if (file("carvideo").exists()) include(":carvideo")
